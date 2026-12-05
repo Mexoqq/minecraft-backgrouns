@@ -1,7 +1,7 @@
-name: build
-on: [push, workflow_dispatch]
+name: discover
+on: [push]
 jobs:
-  build:
+  d:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,7 +10,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: current }
       - run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: custom-backgrounds
-          path: build/libs/*.jar
+      - name: find
+        run: |
+          J=$(find ~/.gradle ./.gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft.*(merged|mapped|named|client)' | head -5); echo "$J"
+          for j in $J; do echo "== $j"; unzip -l $j 2>/dev/null | grep -i -E 'glint|ItemStackRenderState|GlobalSettings|TextureTransform|RenderPipelines.class' ; done
+      - name: javap
+        run: |
+          J=$(find ~/.gradle -name '*.jar' | grep -i -E 'minecraft.*(merged|mapped|named)' | head -3)
+          for j in $J; do
+            for c in net.minecraft.client.renderer.GlobalSettingsUniform net.minecraft.client.renderer.texture.TextureTransform net.minecraft.client.renderer.item.ItemStackRenderState 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' net.minecraft.client.renderer.RenderPipelines net.minecraft.client.renderer.rendertype.RenderTypes net.minecraft.client.renderer.entity.ItemRenderer; do echo "#### $c ($j)"; javap -p -c -cp $j "$c" 2>&1 | head -400 ; done
+          done > /tmp/jp.txt; wc -l /tmp/jp.txt; grep -n -i glint /tmp/jp.txt | head -150
