@@ -14,7 +14,8 @@ jobs:
         continue-on-error: true
         run: |
           J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name 'minecraft-merged-1*.jar' | grep -v intermediary | head -1)
-          for c in net.minecraft.client.renderer.rendertype.TextureTransform 'net.minecraft.client.renderer.rendertype.TextureTransform$OffsetTextureTransform' net.minecraft.client.renderer.GlobalSettingsUniform 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' 'net.minecraft.client.renderer.item.ItemStackRenderState$FoilType'; do echo "#### $c"; javap -p -c -constants -cp $J "$c" 2>&1 | grep -v -E '^\s+[0-9]+: (aload|astore|iload|istore|dup|pop|return|areturn|ireturn|goto)' | cut -c1-200; done
-          echo "#### SIGS"; javap -p -cp $J net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.renderer.rendertype.RenderTypes | grep -i -E 'glint|foil|class'
-          echo "#### OPTIONS"; javap -p -cp $J net.minecraft.client.Options | grep -i glint
-          echo "#### USERS"; for c in net.minecraft.client.renderer.rendertype.RenderTypes net.minecraft.client.renderer.entity.ItemRenderer; do javap -p -c -cp $J $c | grep -i -E 'Method.*(glint|Glint|foil)|^  [a-z].*\(' | cut -c1-180 | grep -i -B1 -E 'glint|foil' | head -60; done
+          echo "#### CLASSES"; unzip -l $J | awk '{print $4}' | grep -i -E 'ItemFeatureRenderer|SubmitNodeStorage|SubmitNodeCollector|ItemRenderer|RenderSetup|RenderTypes|ItemModelResolver|ModelFeatureRenderer' | grep -v -E 'Block|Armor'
+          for c in net.minecraft.client.renderer.entity.ItemRenderer 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.renderer.item.ItemModelResolver; do echo "#### SIG $c"; javap -p -cp $J "$c" | cut -c1-260; done
+          echo "#### CODE ItemRenderer"; javap -p -c -cp $J net.minecraft.client.renderer.entity.ItemRenderer | grep -E '^  [a-z]|invoke|getstatic' | cut -c1-230 | head -150
+          echo "#### CODE LayerRenderState.submit"; javap -p -c -cp $J 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' | sed -n '/void submit/,/^$/p' | grep -E 'invoke|getfield|getstatic' | cut -c1-260
+          echo "#### CODE updateForTopItem"; javap -p -c -cp $J net.minecraft.client.renderer.item.ItemModelResolver | grep -E '^  [a-z]|invoke' | cut -c1-230
