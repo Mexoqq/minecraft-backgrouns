@@ -14,8 +14,7 @@ jobs:
         continue-on-error: true
         run: |
           J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name 'minecraft-merged-1*.jar' | grep -v intermediary | head -1)
-          echo "#### CLASSES"; unzip -l $J | awk '{print $4}' | grep -i -E 'ItemFeatureRenderer|SubmitNodeStorage|SubmitNodeCollector|ItemRenderer|RenderSetup|RenderTypes|ItemModelResolver|ModelFeatureRenderer' | grep -v -E 'Block|Armor'
-          for c in net.minecraft.client.renderer.entity.ItemRenderer 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.renderer.item.ItemModelResolver; do echo "#### SIG $c"; javap -p -cp $J "$c" | cut -c1-260; done
-          echo "#### CODE ItemRenderer"; javap -p -c -cp $J net.minecraft.client.renderer.entity.ItemRenderer | grep -E '^  [a-z]|invoke|getstatic' | cut -c1-230 | head -150
-          echo "#### CODE LayerRenderState.submit"; javap -p -c -cp $J 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' | sed -n '/void submit/,/^$/p' | grep -E 'invoke|getfield|getstatic' | cut -c1-260
-          echo "#### CODE updateForTopItem"; javap -p -c -cp $J net.minecraft.client.renderer.item.ItemModelResolver | grep -E '^  [a-z]|invoke' | cut -c1-230
+          for c in net.minecraft.client.renderer.rendertype.RenderSetup 'net.minecraft.client.renderer.rendertype.RenderSetup$RenderSetupBuilder' net.minecraft.client.renderer.rendertype.RenderType 'net.minecraft.client.renderer.rendertype.RenderSetup$TextureAndSampler' net.minecraft.client.renderer.feature.ItemFeatureRenderer 'net.minecraft.client.renderer.SubmitNodeStorage$ItemSubmit'; do echo "#### SIG $c"; javap -p -cp $J "$c" | cut -c1-300; done
+          echo "#### GLINT INIT"; javap -p -c -constants -cp $J net.minecraft.client.renderer.rendertype.RenderTypes | grep -n -E 'String (glint|entity_glint|armor)' | head
+          javap -p -c -cp $J net.minecraft.client.renderer.rendertype.RenderTypes | grep -E 'static \{\}' ; javap -p -c -cp $J net.minecraft.client.renderer.rendertype.RenderTypes | awk '/static \{\}/{f=1} f' | grep -n -B2 -A22 'String glint$' | cut -c1-260 | head -80
+          echo "#### ItemFeatureRenderer code"; javap -p -c -cp $J net.minecraft.client.renderer.feature.ItemFeatureRenderer | grep -E '^  [a-z]|invoke' | cut -c1-260 | head -80
