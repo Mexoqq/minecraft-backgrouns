@@ -10,13 +10,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: current }
       - run: gradle build --no-daemon
-      - name: find
+      - name: dump
         run: |
-          J=$(find ~/.gradle ./.gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft.*(merged|mapped|named|client)' | head -5); echo "$J"
-          for j in $J; do echo "== $j"; unzip -l $j 2>/dev/null | grep -i -E 'glint|ItemStackRenderState|GlobalSettings|TextureTransform|RenderPipelines.class' ; done
-      - name: javap
-        run: |
-          J=$(find ~/.gradle -name '*.jar' | grep -i -E 'minecraft.*(merged|mapped|named)' | head -3)
-          for j in $J; do
-            for c in net.minecraft.client.renderer.GlobalSettingsUniform net.minecraft.client.renderer.texture.TextureTransform net.minecraft.client.renderer.item.ItemStackRenderState 'net.minecraft.client.renderer.item.ItemStackRenderState$LayerRenderState' net.minecraft.client.renderer.RenderPipelines net.minecraft.client.renderer.rendertype.RenderTypes net.minecraft.client.renderer.entity.ItemRenderer; do echo "#### $c ($j)"; javap -p -c -cp $j "$c" 2>&1 | head -400 ; done
-          done > /tmp/jp.txt; wc -l /tmp/jp.txt; grep -n -i glint /tmp/jp.txt | head -150
+          J=$(find ~/.gradle/caches/fabric-loom/minecraftMaven -name 'minecraft-merged-1*.jar' | grep -v intermediary | head -1)
+          echo $J
+          unzip -l $J | grep -i -E 'GlobalSettings|TextureTransform|ItemStackRenderState|ItemRenderer|FoilType|Glint' | awk '{print $4}' > /tmp/classes.txt; cat /tmp/classes.txt
+          unzip -p $J assets/minecraft/shaders/core/glint.fsh assets/minecraft/shaders/core/glint.vsh
+          for c in $(sed 's/\.class$//; s#/#.#g' /tmp/classes.txt); do echo "#### $c"; javap -p -c -cp $J "$c" 2>&1; done > /tmp/jp.txt
+          grep -rn -l -i 'glintStrength\|glintSpeed' /tmp/jp.txt || true
+      - uses: actions/upload-artifact@v4
+        with: { name: jp, path: /tmp/jp.txt }
